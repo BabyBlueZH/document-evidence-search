@@ -16,6 +16,7 @@ def verify(url, screenshot_path):
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(viewport={"width": 1280, "height": 920}, locale="zh-CN")
         page.goto(url)
+        expect(page.locator("#empty-results")).to_be_visible()
         page.get_by_label("文档编号").fill("browser-" + uuid4().hex[:8])
 
         def upload(name, expected):
@@ -35,15 +36,31 @@ def verify(url, screenshot_path):
         upload("returns-policy-v2.txt", "已建立索引")
         search()
         expect(page.locator("#results li")).to_contain_text("十五日内")
-        expect(page.locator("#results li")).to_contain_text("SHA-256")
+        expect(page.locator("#results mark")).to_have_text("提交退换货申请")
+        page.locator("#results summary").click()
+        expect(page.locator("#results code")).to_be_visible()
+        expect(page.locator("#results code")).to_contain_text("SHA-256")
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if screenshot_path:
-            page.set_viewport_size({"width": 1280, "height": 920})
             screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=screenshot_path.with_stem(screenshot_path.stem + "-mobile"), full_page=True)
+            page.set_viewport_size({"width": 1280, "height": 920})
             page.screenshot(path=screenshot_path, full_page=True)
+        page.set_viewport_size({"width": 320, "height": 780})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_label("搜索词").fill("完全不同的关键字")
+        page.get_by_role("button", name="查找", exact=True).click()
+        expect(page.locator("#empty-results")).to_contain_text("没有匹配片段")
+        page.locator("#file").set_input_files({
+            "name": "invalid.pdf", "mimeType": "application/pdf", "buffer": b"invalid PDF",
+        })
+        page.get_by_role("button", name="导入并建立索引").click()
+        expect(page.locator("#import-status")).to_contain_text("文件无法解析")
+        search()
+        expect(page.locator("#results li")).to_contain_text("十五日内")
         browser.close()
-    print("PASS: import, identical file replay, atomic revision replacement, evidence and mobile layout")
+    print("PASS: import, replay, revision replacement, highlighted evidence, mobile layout, empty and invalid file states")
 
 
 if __name__ == "__main__":

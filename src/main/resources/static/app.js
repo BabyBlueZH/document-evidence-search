@@ -17,11 +17,13 @@ function runForm(formId, operation) {
     event.preventDefault();
     const button = form.querySelector('button');
     button.disabled = true;
+    status.classList.remove('error');
     status.textContent = '处理中…';
     try {
       status.textContent = await operation(new FormData(form));
     } catch (error) {
       status.textContent = error.message;
+      status.classList.add('error');
     } finally {
       button.disabled = false;
     }
@@ -37,17 +39,38 @@ runForm('import', async data => {
 runForm('search', async data => {
   const results = id('results');
   results.replaceChildren();
-  const hits = await fetchJson('/api/search?' + new URLSearchParams(data));
+  const empty = id('empty-results');
+  empty.hidden = true;
+  const term = String(data.get('q')).trim();
+  const hits = await fetchJson('/api/search?' + new URLSearchParams({ q: term }));
   for (const hit of hits) {
     const row = document.createElement('li');
-    const title = document.createElement('strong');
-    const evidence = document.createElement('p');
-    const version = document.createElement('small');
-    title.textContent = hit.file + ' · 提取片段 ' + hit.segment;
-    evidence.textContent = hit.excerpt;
-    version.textContent = hit.source + ' · SHA-256 ' + hit.revision;
-    row.append(title, evidence, version);
+    const title = document.createElement('h3');
+    const position = document.createElement('span');
+    const evidence = document.createElement('blockquote');
+    const version = document.createElement('details');
+    const versionLabel = document.createElement('summary');
+    const versionValue = document.createElement('code');
+    title.textContent = hit.file;
+    position.className = 'position';
+    position.textContent = '片段 ' + hit.segment;
+    const exact = hit.excerpt.indexOf(term);
+    if (exact >= 0 && term) {
+      const highlight = document.createElement('mark');
+      highlight.textContent = hit.excerpt.slice(exact, exact + term.length);
+      evidence.append(hit.excerpt.slice(0, exact), highlight, hit.excerpt.slice(exact + term.length));
+    } else {
+      evidence.textContent = hit.excerpt;
+    }
+    versionLabel.textContent = hit.source + ' / 版本 ' + hit.revision.slice(0, 12);
+    versionValue.textContent = 'SHA-256 ' + hit.revision;
+    version.append(versionLabel, versionValue);
+    row.append(title, position, evidence, version);
     results.append(row);
   }
-  return hits.length ? '返回 ' + hits.length + ' 条证据片段。' : '没有匹配片段。';
+  if (!hits.length) {
+    empty.textContent = '没有匹配片段。可以换一个关键词，或检查相关文件是否已导入。';
+    empty.hidden = false;
+  }
+  return hits.length ? hits.length + ' 条片段' : '0 条片段';
 });
