@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文档证据检索</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>文档证据检索</h1><p>在本地文件里找到原文，查看命中的片段和来源版本。</p></header>
+    <section aria-labelledby="search-title">
+      <h2 id="search-title">查找原文</h2>
+      <form id="search">
+        <label for="q">搜索词</label>
+        <div class="fields"><input id="q" name="q" maxlength="160" placeholder="例如 退换货" required>
+        <button>查找</button></div>
+      </form>
+      <p id="search-status" role="status"></p>
+      <ol id="results"></ol>
+    </section>
+    <aside aria-labelledby="import-title">
+      <h2 id="import-title">导入文档</h2>
+      <form id="import">
+        <label for="source">文档编号</label>
+        <input id="source" name="source" pattern="[a-zA-Z0-9_\-]{1,80}" placeholder="returns-policy" required>
+        <label for="file">文件</label>
+        <input id="file" name="file" type="file" accept=".pdf,.docx,.txt" required>
+        <p class="hint">PDF、DOCX 或 UTF-8 TXT，最大 12 MB。用同一编号上传新版会替换当前索引。</p>
+        <button>导入并建立索引</button>
+      </form>
+      <p id="import-status" role="status"></p>
+    </aside>
+  </main>
+</body>
+</html>
